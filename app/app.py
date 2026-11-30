@@ -87,13 +87,20 @@ EMPTY_SIM = empty_state("Similar items will appear here.")
 EMPTY_LOOK = empty_state("Outfit ideas will appear here.")
 
 
+UNSURE_BELOW = 0.50   # if the top category gets less than 50% confidence, tell the shopper we are unsure
+
+
 def summary_html(photo, focus, pred):
     title = f'{pred["colour"]} {nice(pred["type"])}'
+    unsure = pred["type_probs"][pred["type"]] < UNSURE_BELOW
+    notice = ('<div class="ss-unsure"><b>We are not sure about this one.</b> For the best results, use a photo '
+              'of a single item on a plain background.</div>') if unsure else ""
     return (
         '<div class="ss-card ss-summary">'
         f'<div class="ss-photo"><img src="{uri_from_pil(photo)}" alt="Your photo"></div>'
         '<div class="ss-found">'
-        '<div class="ss-eyebrow">We found</div>'
+        + notice +
+        f'<div class="ss-eyebrow">{"Our best guess" if unsure else "We found"}</div>'
         f'<div class="ss-title">{esc(title)}</div>'
         '<div class="ss-tags">'
         f'<span class="ss-chip">{esc(nice(pred["type"]))}</span>'
@@ -147,18 +154,25 @@ def search_click(img, g, u, s):
 
 # ----------------------------------------------------------------- styling
 CSS = """
-:root { --ss-accent:#1f2a44; --ss-accent-2:#2d3b5e; --ss-text:#111827; --ss-muted:#6b7280;
-        --ss-line:#e5e7eb; --ss-bg:#f6f7f9; --ss-soft:#eef1f6; }
+:root { --ss-accent:#1d2a3f; --ss-accent-2:#2c3d58; --ss-text:#1c1f24; --ss-muted:#6b665e;
+        --ss-line:#e7e0d4; --ss-bg:#f6f1e9; --ss-soft:#efe7da; --ss-sage:#e3e9df; --ss-sage-line:#cdd8c6;
+        --ss-serif:'Fraunces', Georgia, 'Times New Roman', serif; }
 body, .gradio-container { background: var(--ss-bg) !important; }
 .gradio-container { max-width: 1200px !important; margin: 0 auto !important;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important; color: var(--ss-text); }
-.ss-header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 6px 2px 14px;
-  border-bottom: 1px solid var(--ss-line); margin-bottom: 8px; }
-.ss-brand { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ss-accent); }
-.ss-tagline { font-size: 15px; color: var(--ss-muted); }
+.ss-header { background: var(--ss-accent); margin: 4px -8px 18px; padding: 22px 28px; border-radius: 14px; }
+.ss-header-inner { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.ss-brand { font-family: var(--ss-serif); font-size: 30px; font-weight: 600; letter-spacing: -0.01em; color: #fff !important; }
+.ss-tagline { font-size: 15px; color: #c9d1de !important; }
 .ss-card { background: #fff; border: 1px solid var(--ss-line); border-radius: 12px;
   box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.05); }
-.ss-h2 { font-size: 20px; font-weight: 650; margin: 26px 2px 2px; color: var(--ss-text); }
+.ss-h2 { font-family: var(--ss-serif); font-size: 26px; font-weight: 600; margin: 0 2px 2px; color: var(--ss-text); }
+.ss-band { border-radius: 16px; padding: 24px 24px 26px !important; margin-top: 26px; border: none !important;
+  box-shadow: none !important; }
+.ss-band-plain { background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; }
+.ss-band-sage { background: var(--ss-sage) !important; border: 1px solid var(--ss-sage-line) !important; }
+.ss-band > div, .ss-band .html-container { background: transparent !important; border: none !important;
+  box-shadow: none !important; padding: 0 !important; }
 .ss-h2-caption { font-size: 14px; color: var(--ss-muted); margin: 0 2px 14px; }
 
 /* result summary */
@@ -167,15 +181,20 @@ body, .gradio-container { background: var(--ss-bg) !important; }
   display: flex; align-items: center; justify-content: center; }
 .ss-photo img, .ss-thumb img { height: 180px !important; width: auto !important; max-width: 100% !important;
   object-fit: contain; margin: 0 !important; border-radius: 0 !important; }
+.ss-unsure { background: #fff8e6; border: 1px solid #f3d58a; color: #5c4510 !important; border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
+.ss-unsure b { color: #5c4510 !important; }
+.ss-hint { font-size: 13px; color: var(--ss-muted); margin: 2px 4px 4px !important; }
 .ss-eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--ss-muted); }
-.ss-title { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 12px; color: var(--ss-text); }
+.ss-title { font-family: var(--ss-serif); font-size: 32px; font-weight: 600; letter-spacing: -0.01em; margin: 4px 0 12px; color: var(--ss-text); }
 .ss-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .ss-chip { padding: 5px 12px; border-radius: 999px; background: var(--ss-soft); color: var(--ss-text) !important;
   font-size: 13px; font-weight: 600; }
 .ss-chip:empty { display: none; }
 .ss-lead { font-size: 14px; color: var(--ss-muted); margin: 16px 0 0 !important; }
 .ss-details { margin-top: 14px; font-size: 14px; }
-.ss-details summary { cursor: pointer; color: var(--ss-accent); font-weight: 600; list-style: none; }
+.ss-details summary { cursor: pointer; color: var(--ss-accent); font-weight: 600; text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-color: #b9b0a0; list-style: none; }
 .ss-details summary::-webkit-details-marker { display: none; }
 .ss-details summary::after { content: ' +'; }
 .ss-details[open] summary::after { content: ' \\2212'; }
@@ -184,10 +203,10 @@ body, .gradio-container { background: var(--ss-bg) !important; }
 .ss-focus span { font-size: 13px; color: var(--ss-muted); max-width: 260px; }
 .ss-summary-empty { display: flex; flex-direction: column; justify-content: center; align-items: center;
   text-align: center; min-height: 290px; padding: 32px; }
-.ss-empty-title { font-size: 20px; font-weight: 650; }
+.ss-empty-title { font-family: var(--ss-serif); font-size: 24px; font-weight: 600; }
 .ss-empty-sub { font-size: 15px; color: var(--ss-muted); max-width: 420px; margin-top: 8px; line-height: 1.55; }
 .ss-empty { padding: 28px; text-align: center; color: var(--ss-muted); font-size: 14px;
-  border: 1px dashed #d1d5db; border-radius: 12px; background: #fff; }
+  border: 1px dashed #d6cdbd; border-radius: 12px; background: rgba(255,255,255,.6); }
 .ss-note { font-size: 14px; color: var(--ss-muted); line-height: 1.5; }
 .ss-note b { color: var(--ss-text); font-weight: 600; }
 @media (max-width: 700px) { .ss-summary { grid-template-columns: 1fr; } }
@@ -206,23 +225,29 @@ body, .gradio-container { background: var(--ss-bg) !important; }
 .ss-name { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ss-text);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
 .ss-meta { font-size: 13px; color: var(--ss-muted); }
-.ss-match { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--ss-accent) !important; }
-.ss-tag { margin-top: auto; font-size: 12px; font-weight: 500; color: var(--ss-accent) !important;
+.ss-match { margin-top: auto; align-self: flex-start; font-size: 12px; font-weight: 600; color: #2f5d43 !important;
+  background: #e4efe6; border-radius: 6px; padding: 4px 8px; }
+.ss-tag { margin-top: auto; font-size: 12px; font-weight: 500; color: #4a4236 !important;
   background: var(--ss-soft); border-radius: 6px; padding: 5px 9px; align-self: flex-start; }
 .ss-outfit .ss-product:first-child { border: 1.5px solid var(--ss-accent); }
 
 /* gradio chrome */
 #ss-search { background: var(--ss-accent) !important; border: none !important; color: #fff !important; }
 #ss-search:hover { background: var(--ss-accent-2) !important; }
+.ss-section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--ss-muted); margin: 0 2px 8px; }
 #ss-upload img { max-height: 200px !important; height: 200px !important; width: auto !important; object-fit: contain; }
 footer { display: none !important; }
 """
 
-HEADER = ('<div class="ss-header"><div class="ss-brand">StyleSense</div>'
-          '<div class="ss-tagline">Search the catalogue with a photo.</div></div>')
+HEADER = ('<div class="ss-header"><div class="ss-header-inner"><div class="ss-brand">StyleSense</div>'
+          '<div class="ss-tagline">Search the catalogue with a photo.</div></div></div>')
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" '
+         'rel="stylesheet">')
 
 # Always use the light design, even if the visitor's computer is in dark mode.
-HEAD = """<script>
+HEAD = FONTS + """<script>
 (function(){ var u = new URL(window.location.href);
   if (u.searchParams.get('__theme') !== 'light') { u.searchParams.set('__theme','light'); window.location.replace(u.toString()); } })();
 </script>"""
@@ -231,11 +256,12 @@ THEME = gr.themes.Base(
     primary_hue=gr.themes.colors.slate, neutral_hue=gr.themes.colors.gray, radius_size=gr.themes.sizes.radius_lg,
     font=[gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"],
 ).set(
-    body_background_fill="#f6f7f9", background_fill_primary="#ffffff", block_border_color="#e5e7eb",
+    body_background_fill="#f6f1e9", background_fill_primary="#ffffff", block_border_color="#e7e0d4",
     block_radius="12px", block_shadow="0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.05)",
-    button_primary_background_fill="#1f2a44", button_primary_background_fill_hover="#2d3b5e",
-    button_primary_text_color="#ffffff", button_primary_border_color="#1f2a44",
-    color_accent="#1f2a44", color_accent_soft="#eef1f6", input_radius="10px",
+    button_primary_background_fill="#1d2a3f", button_primary_background_fill_hover="#2c3d58",
+    button_primary_text_color="#ffffff", button_primary_border_color="#1d2a3f",
+    color_accent="#1d2a3f", color_accent_soft="#efe7da", input_radius="10px",
+    block_label_background_fill="#ffffff", block_label_text_color="#6b665e",
 )
 
 # ----------------------------------------------------------------- layout
@@ -245,6 +271,7 @@ with gr.Blocks(title="StyleSense") as demo:
         with gr.Column(scale=4, min_width=300):
             inp = gr.Image(type="pil", label="Your photo", sources=["upload", "clipboard"],
                            height=300, buttons=[], elem_id="ss-upload")
+            gr.HTML('<p class="ss-hint">Works best with one item on a plain background.</p>')
             gr.Examples(EXAMPLES, inputs=inp, label="Or try one of these", examples_per_page=8)
             btn = gr.Button("Search", variant="primary", size="lg", elem_id="ss-search")
         with gr.Column(scale=7):
@@ -255,10 +282,12 @@ with gr.Blocks(title="StyleSense") as demo:
                     g_dd = gr.Dropdown(CHOICES["gender"], value="Auto", label="For")
                     u_dd = gr.Dropdown(CHOICES["usage"], value="Auto", label="Occasion")
                     s_dd = gr.Dropdown(CHOICES["season"], value="Auto", label="Season")
-    gr.HTML('<h2 class="ss-h2">Similar items</h2><p class="ss-h2-caption">Products that look like yours.</p>')
-    sim_out = gr.HTML(EMPTY_SIM)
-    gr.HTML('<h2 class="ss-h2">Complete the look</h2><p class="ss-h2-caption">Pieces that go well with your item.</p>')
-    look_out = gr.HTML(EMPTY_LOOK)
+    with gr.Column(elem_classes=["ss-band", "ss-band-plain"]):
+        gr.HTML('<h2 class="ss-h2">Similar items</h2><p class="ss-h2-caption">Products that look like yours.</p>')
+        sim_out = gr.HTML(EMPTY_SIM)
+    with gr.Column(elem_classes=["ss-band", "ss-band-sage"]):
+        gr.HTML('<h2 class="ss-h2">Complete the look</h2><p class="ss-h2-caption">Pieces that go well with your item.</p>')
+        look_out = gr.HTML(EMPTY_LOOK)
 
     ins = [inp, g_dd, u_dd, s_dd]
     outs = [summary, prefs, sim_out, look_out]
