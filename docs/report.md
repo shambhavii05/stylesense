@@ -19,7 +19,7 @@ classical classifiers on the deep features and analyse the embedding space with 
 Visual search ("shop the look", "find similar") is now standard in large e-commerce platforms because it
 shortens the path from inspiration to purchase. Complementary recommendation (what goes *with* an
 item) increases basket size. Both rely on good image representations, which deep convolutional networks
-learn well but which are expensive to train without GPUs. Cloud notebooks such as Google Colab and Kaggle provide free GPU
+learn well but which are expensive to train without GPUs. Cloud notebooks such as Google Colab provide free GPU
 time, making such systems feasible for small teams. This project builds and evaluates a complete,
 explainable pipeline along these lines.
 
@@ -117,9 +117,21 @@ Grad-CAM (pytorch-grad-cam) on the last convolutional block (`conv_head`) for th
 5. Rank by cosine similarity + colour bonus; pick round-robin across target groups for variety.
 
 ### 5.7 System and cloud architecture
-Cloud notebook on a T4 GPU (Google Colab; Kaggle version also provided). The dataset is pulled with the Kaggle API using Colab Secrets, and outputs and per-epoch checkpoints are written to Google Drive so the run survives disconnects → `stylesense_artifacts.zip` (weights, label maps, gallery embeddings,
+Cloud notebook on a T4 GPU in Google Colab (an equivalent Kaggle notebook is included as an alternative but was not used for the results). The dataset is pulled with the Kaggle API using Colab Secrets, and outputs and per-epoch checkpoints are written to Google Drive so the run survives disconnects → `stylesense_artifacts.zip` (weights, label maps, gallery embeddings,
 images, results) → local CPU Gradio app (`python app/app.py`) → public `*.gradio.live` link (`share=True`).
 See the mermaid diagram in `README.md`.
+
+### 5.8 User interface
+The Gradio app is designed as a shopper-facing e-commerce page, so it uses plain shop language and shows
+no model names, metrics or technical terms. The shopper uploads a photo (or picks one of seven test images
+the model never saw) and sees a result card: their photo and a plain title such as "Red Shirt", with
+simple tags (item, colour, outfit group). The "Other" colour bucket is never shown; the best real colour
+is used instead. The explainability heatmap (Grad-CAM) sits behind an optional "See what caught our eye"
+link. Below come eight "Similar items" cards (image, product name, item · colour, % match, where % match =
+cosine similarity × 100). Then a "Complete the look" row shows the uploaded item plus three matching pieces,
+each tagged with group, occasion and season. Gender, occasion and season are filled in automatically and
+can be changed under "Outfit options". Product images (60×80 px originals) are shown at most 180 px tall so
+they stay sharp. Model results are reported in this document, not in the app.
 
 ## 6. Results
 

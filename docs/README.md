@@ -8,7 +8,7 @@ StyleSense lets a shopper **upload a photo of a fashion product** and instantly 
 4. **3 "Complete-the-Look" suggestions** — items from complementary categories that go with it.
 
 **Cloud story:** all training and heavy computation (fine-tuning, embedding extraction for 3 models,
-evaluation, clustering, t-SNE) runs on a **cloud GPU (NVIDIA T4) — Google Colab or Kaggle**. The lightweight app runs on
+evaluation, clustering, t-SNE) runs on a **cloud GPU (NVIDIA T4) in Google Colab** (~30 min). The lightweight app runs on
 CPU locally and is exposed to the internet through a **Gradio public share link**. Deploying to
 Hugging Face Spaces / Cloud Run is future work.
 
@@ -18,7 +18,7 @@ Hugging Face Spaces / Cloud Run is future work.
 flowchart LR
     A[(Kaggle dataset<br/>Fashion Product Images Small<br/>44k images + styles.csv)] -->|Kaggle API| B
 
-    subgraph CLOUD["☁️ Cloud GPU T4 — Google Colab / Kaggle notebook"]
+    subgraph CLOUD["Cloud GPU T4 — Google Colab notebook"]
         B[Clean + filter + stratified 70/15/15 split] --> C[Fine-tune EfficientNet-B0<br/>2 heads: type + colour]
         C --> D[Embeddings: fine-tuned / frozen / CLIP]
         D --> E[Retrieval eval P@K, mAP]
@@ -30,14 +30,14 @@ flowchart LR
 
     H -->|Google Drive → download| I
 
-    subgraph LOCAL["💻 Local CPU — app/app.py"]
-        I[Load model + FAISS IndexFlatIP] --> J[Gradio UI]
+    subgraph LOCAL["Local CPU — app/app.py"]
+        I[Load model + FAISS IndexFlatIP] --> J[Gradio shopping UI]
         J --> K[Classify + Grad-CAM]
         J --> L[Top-8 similar via FAISS]
         J --> M[Rule-based Complete-the-Look]
     end
 
-    J -->|share=True| N((🌍 Public share link))
+    J -->|share=True| N((Public share link))
     J -.->|future work| O[(Hugging Face Spaces / Cloud Run)]
 ```
 
@@ -45,8 +45,8 @@ flowchart LR
 
 ```
 stylesense/
-├── notebooks/train_kaggle.ipynb   # cloud GPU notebook (Kaggle version)
-├── notebooks/train_colab.ipynb    # same, Colab version (Kaggle API + Google Drive, resumable)
+├── notebooks/train_colab.ipynb    # cloud GPU training notebook used for the results (Colab, T4)
+├── notebooks/train_kaggle.ipynb   # same notebook adapted for Kaggle (alternative, not used for the results)
 ├── src/
 │   ├── config.py                  # paths (artifacts folder)
 │   ├── model.py                   # StyleNet (EfficientNet-B0 + 2 heads), preprocessing, predict
@@ -55,20 +55,23 @@ stylesense/
 │   ├── complete_look.py           # rule-based outfit recommender
 │   └── pipeline.py                # ties everything together
 ├── app/app.py                     # Gradio app (python app/app.py)
-├── artifacts/                     # put the downloaded Kaggle zip here (unzipped)
+├── artifacts/                     # put the downloaded stylesense_artifacts.zip here (unzipped)
 ├── docs/                          # README, report, viva notes
 └── requirements.txt
 ```
 
 ## How to run
 
-### 1. Train in the cloud (Kaggle or Google Colab, T4 GPU, ~30 min)
+### 1. Train in the cloud (Google Colab, free T4 GPU, ~30 min)
+The results below come from `notebooks/train_colab.ipynb` on Google Colab.
+1. colab.research.google.com → **File → Upload notebook** → `notebooks/train_colab.ipynb`.
+2. **Runtime → Change runtime type → T4 GPU**.
+3. Secrets panel (key icon): add `KAGGLE_USERNAME` and `KAGGLE_KEY` (from kaggle.com → Settings → API), Notebook access on.
+   The dataset is downloaded with the Kaggle API; outputs and per-epoch checkpoints are saved to
+   Google Drive (`MyDrive/StyleSense_outputs`), so a disconnect just means *Run all* again.
+4. **Runtime → Run all**, then download `MyDrive/StyleSense_outputs/stylesense_artifacts.zip`.
 
-The results below were produced with `notebooks/train_colab.ipynb` on Google Colab (same content as the Kaggle notebook; it downloads the data via the Kaggle API and saves to Google Drive). Kaggle steps:
-1. kaggle.com → **+ Create → New Notebook** → **File → Import Notebook** → choose `notebooks/train_kaggle.ipynb`.
-2. Right panel → **+ Add Input** → search *fashion product images small* (by Param Aggarwal) → **+**.
-3. **Session options** → Accelerator **GPU T4 x1**, Internet **On** (needs a phone-verified account).
-4. **Run All**. When it prints `DONE`, download **`stylesense_artifacts.zip`** from the Output panel.
+`notebooks/train_kaggle.ipynb` is the same notebook adapted for Kaggle (alternative).
 
 ### 2. Run the app locally (CPU)
 ```bash
@@ -140,15 +143,12 @@ python app/app.py                                 # prints a local URL and a pub
 | Elbow + silhouette | Sample images per cluster |
 <!-- RESULTS:END -->
 
-## Screenshots
+## The app
 
-| | |
-|---|---|
-| ![App — prediction + Grad-CAM](screenshots/app_prediction.png) | ![App — similar items + complete the look](screenshots/app_results.png) |
-| *Placeholder: prediction & Grad-CAM* | *Placeholder: visual search & Complete-the-Look* |
-
-All plots are in `docs/figures/` (copied from `artifacts/plots/`) (training curves, confusion matrices, retrieval examples,
-elbow/silhouette, cluster samples, t-SNE).
+The app is deliberately shopper-facing: no model names or metrics on screen. A shopper uploads a photo and
+sees "We found: Red Shirt" (with an optional "See what caught our eye" highlight), 8 similar items with
+% match, and a "Complete the look" row (their item + 3 matching pieces). All results and plots are in this
+README and in `report.md`.
 
 ## Future work
 Hugging Face Spaces / Cloud Run deployment · learned outfit-compatibility model (siamese network on

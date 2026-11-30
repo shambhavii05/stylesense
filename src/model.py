@@ -1,4 +1,4 @@
-"""Model definition + preprocessing — identical to the Kaggle training notebook."""
+"""Model definition + preprocessing — identical to the training notebooks (run on Google Colab)."""
 import json
 from pathlib import Path
 
@@ -56,10 +56,14 @@ class Classifier:
         pt = F.softmax(self.model.type_head(feats), 1)[0].numpy()
         pc = F.softmax(self.model.colour_head(feats), 1)[0].numpy()
         emb = F.normalize(feats, dim=1)[0].numpy().astype(np.float32)
+        colour_probs = {c: float(p) for c, p in zip(self.colours, pc)}
+        # "Other" is a catch-all bucket used in training; never show it as the answer —
+        # report the highest-scoring real colour instead.
+        real = {c: p for c, p in colour_probs.items() if c != "Other"}
         return {
             "type_probs": {t: float(p) for t, p in zip(self.types, pt)},
-            "colour_probs": {c: float(p) for c, p in zip(self.colours, pc)},
+            "colour_probs": colour_probs,
             "type": self.types[int(pt.argmax())],
-            "colour": self.colours[int(pc.argmax())],
+            "colour": max(real, key=real.get),
             "embedding": emb,
         }

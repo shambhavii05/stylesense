@@ -11,6 +11,7 @@
 - **K-Means:** k = 30, silhouette 0.17, NMI 0.78, ARI 0.44.
 - **Hardest class:** Flats (F1 0.31): 49 of 75 predicted as Heels. Hardest colours: Beige, Other, Navy Blue, Grey.
 - **App:** 5,000-item gallery (250 per type), FAISS IndexFlatIP, Grad-CAM on `conv_head`, Gradio `share=True`.
+- **App screen (shopper-facing, no ML jargon):** result card ("We found: Red Shirt", optional "See what caught our eye" = Grad-CAM), 8 similar items with % match (= cosine similarity × 100), Complete the look (your item + 3 pieces). Results/plots are shown from the README/report, not the app.
 
 ## Part 1 — Concepts with analogies
 

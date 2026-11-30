@@ -12,6 +12,6 @@ def find_out_dir(base: Path = ARTIFACTS) -> Path:
         if (cand / "model" / "labels.json").exists():
             return cand
     raise FileNotFoundError(
-        f"No trained artifacts found in {base}. Download stylesense_artifacts.zip from Kaggle "
+        f"No trained artifacts found in {base}. Download stylesense_artifacts.zip (GitHub Release v1.0 or your Colab run) "
         "into the artifacts/ folder (see README)."
     )
