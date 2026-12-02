@@ -181,6 +181,9 @@ body, .gradio-container { background: var(--ss-bg) !important; }
   display: flex; align-items: center; justify-content: center; }
 .ss-photo img, .ss-thumb img { height: 180px !important; width: auto !important; max-width: 100% !important;
   object-fit: contain; margin: 0 !important; border-radius: 0 !important; }
+/* catalogue photos are only 60x80 px: show them smaller so they stay crisp */
+.ss-thumb { height: 170px !important; }
+.ss-thumb img { height: 140px !important; }
 .ss-unsure { background: #fff8e6; border: 1px solid #f3d58a; color: #5c4510 !important; border-radius: 10px;
   padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
 .ss-unsure b { color: #5c4510 !important; }

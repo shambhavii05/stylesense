@@ -15,3 +15,6 @@ def find_out_dir(base: Path = ARTIFACTS) -> Path:
         f"No trained artifacts found in {base}. Download stylesense_artifacts.zip (GitHub Release v1.0 or your Colab run) "
         "into the artifacts/ folder (see README)."
     )
+
+# Pre-trained clothing-segmentation model (downloaded from Hugging Face, see README).
+SEGMENTER_DIR = ARTIFACTS / "segformer_clothes"

@@ -50,10 +50,16 @@ class Classifier:
         return self.transform(img.convert("RGB")).unsqueeze(0)
 
     @torch.no_grad()
-    def predict(self, img: Image.Image):
+    def predict(self, img: Image.Image, allowed_types=None):
+        """allowed_types: optional list of category names to choose from (e.g. only trousers/jeans/shorts
+        when the segmenter already knows the region is pants). Other categories get probability 0."""
         x = self.preprocess(img)
         feats = self.model.backbone(x)
-        pt = F.softmax(self.model.type_head(feats), 1)[0].numpy()
+        type_logits = self.model.type_head(feats)
+        if allowed_types:
+            keep = torch.tensor([t in allowed_types for t in self.types])
+            type_logits = type_logits.masked_fill(~keep, float("-inf"))
+        pt = F.softmax(type_logits, 1)[0].numpy()
         pc = F.softmax(self.model.colour_head(feats), 1)[0].numpy()
         emb = F.normalize(feats, dim=1)[0].numpy().astype(np.float32)
         colour_probs = {c: float(p) for c, p in zip(self.colours, pc)}
